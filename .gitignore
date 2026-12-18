@@ -1,0 +1,29 @@
+requirements.md
+/Bookstore-2026-release.pdf
+
+# 编译产物
+/code
+/a
+/build/
+/cmake-build-*/
+*.o
+*.exe
+
+
+# 运行时产生的数据文件
+*.dat
+/TEST
+/n
+
+# 本地测试文件
+/testcases/
+/test_output/
+/test_data/
+/run_tests
+
+# 临时合并代码
+/merged.cpp
+
+# IDE 配置
+/.vscode/
+/.idea/

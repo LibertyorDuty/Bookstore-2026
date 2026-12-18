@@ -1,0 +1,502 @@
+/*
+请注意，在最后判断一下所有的输入字符是否合法
+*/
+
+#include <iostream>
+#include <string>
+#include <stack>
+#include <iomanip>
+#include "Block_list.hpp"
+
+void SkipSpaces(const std::string &line, std::size_t &pos)
+{
+    while (pos < line.size() && line[pos] == ' ')
+    {
+        ++pos;
+    }
+}
+
+std::string ReadWord(const std::string &line, std::size_t &pos)
+{
+    SkipSpaces(line, pos);
+    std::string word;
+    while (pos < line.size() && line[pos] != ' ')
+    {
+        word += line[pos];
+        ++pos;
+    }
+    return word;
+}
+
+struct Trade
+{
+    double expense;
+    double income;
+};
+
+struct ACCOUNT
+{
+    AnyKey userID, password, username;
+    int privilege = 0;
+};
+
+struct Session
+{
+    int accountOffset;
+    int privilege;
+    int current_book = -1;
+};
+
+struct BOOK
+{
+    AnyKey ISBN, name, writer;
+    AnyKey Keyword;
+    double sell_price;
+    int remain;
+    void print_imformation() const
+    {
+        std::cout << ISBN.c_str() << '\t'
+                  << name.c_str() << '\t'
+                  << writer.c_str() << '\t' << Keyword.c_str();
+        std::cout << '\t' << std::fixed << std::setprecision(2)
+                  << sell_price << '\t' << remain << '\n';
+    }
+    bool HasKeyword(const std::string &keyword) const
+    {
+        std::string keywords = "|" + std::string(Keyword.c_str()) + "|";
+        return keywords.find("|" + keyword + "|") != std::string::npos;
+    }
+};
+int main()
+{
+    MemoryRiver<Trade> tradeFile("trade.dat");
+    MemoryRiver<ACCOUNT> accountFile("account.dat");
+    MemoryRiver<BOOK> bookFile("book.dat");
+    Block_list<AnyKey, int> usersById("users_by_id.dat");
+    Block_list<AnyKey, int> booksByIsbn("books_by_isbn.dat");
+    Block_list<AnyKey, int> booksByName("books_by_name.dat");
+    Block_list<AnyKey, int> booksByAuthor("books_by_author.dat");
+    std::vector<Trade> trade_st;
+    std::stack<Session> st;
+    std::stack<AnyKey> Isbn;
+    std::string line;
+    if (!std::ifstream("account.dat"))
+    {
+        accountFile.initialise();
+        ACCOUNT root{AnyKey{"root"}, AnyKey{"sjtu"}, AnyKey{"root"}, 7};
+        int offset = accountFile.write(root);
+        usersById.Insert(AnyKey{"root"}, offset);
+    }
+    if (!std::ifstream("book.dat"))
+    {
+        bookFile.initialise();
+    }
+    if (!std::ifstream("trade.dat"))
+    {
+        tradeFile.initialise();
+    }
+    while (std::getline(std::cin, line))
+    {
+        bool is_valid = 0;
+        std::size_t pos = 0;
+        string command = ReadWord(line, pos);
+        if (command == "")
+            continue; // 空串
+        if (command == "quit" || command == "exit")
+        {
+            if (pos == line.size())
+            {
+                break;
+            }
+        }
+        else if (command == "su")
+        {
+            std::string userID = ReadWord(line, pos);
+            std::string password = ReadWord(line, pos);
+            SkipSpaces(line, pos);
+            if (!userID.empty() && pos == line.size())
+            {
+                std::vector<int> srh = usersById.find(AnyKey{userID});
+                if (!srh.empty())
+                {
+                    int offset = srh[0];
+                    ACCOUNT now;
+                    accountFile.read(now, offset);
+                    int current_Privilege = 0;
+                    if (!st.empty())
+                    {
+                        current_Privilege = st.top().privilege;
+                    }
+                    if (password.empty())
+                    {
+                        is_valid = current_Privilege > now.privilege;
+                    }
+                    else
+                    {
+                        is_valid = (AnyKey{password} == now.password);
+                    }
+                    if (is_valid)
+                    {
+                        Isbn.push(AnyKey(""));
+                        st.push({offset, now.privilege});
+                        continue;
+                    }
+                }
+            }
+        }
+        else if (command == "logout")
+        {
+            SkipSpaces(line, pos);
+            if (!st.empty() && pos == line.size())
+            {
+                st.pop();
+                Isbn.pop();
+                is_valid = 1;
+            }
+        }
+        else if (command == "register")
+        {
+            std::string userID = ReadWord(line, pos);
+            std::string password = ReadWord(line, pos);
+            std::string username = ReadWord(line, pos);
+            SkipSpaces(line, pos);
+            std::vector<int> now = usersById.find(AnyKey{userID});
+            if (now.empty() && !password.empty() && !username.empty() && !userID.empty() && pos == line.size())
+            {
+                int idx = accountFile.write((ACCOUNT){AnyKey{userID}, AnyKey{password}, AnyKey{username}, 1});
+                usersById.Insert(AnyKey{userID}, idx);
+                is_valid = 1;
+            }
+        }
+        else if (command == "useradd")
+        {
+            std::string userID = ReadWord(line, pos);
+            std::string password = ReadWord(line, pos);
+            std::string Pri = ReadWord(line, pos);
+            std::string username = ReadWord(line, pos);
+            SkipSpaces(line, pos);
+            std::vector<int> now = usersById.find(AnyKey{userID});
+            if (now.empty() && !password.empty() && !username.empty() && !userID.empty() && !Pri.empty() && pos == line.size())
+            {
+                int idx = accountFile.write((ACCOUNT){AnyKey{userID}, AnyKey{password}, AnyKey{username}, Pri[0] - '0'});
+                usersById.Insert(AnyKey{userID}, idx);
+                is_valid = 1;
+            }
+        }
+        else if (command == "passwd")
+        {
+            std::string userID = ReadWord(line, pos);
+            std::string cword = ReadWord(line, pos);
+            std::string nword = ReadWord(line, pos);
+            SkipSpaces(line, pos);
+            if (!userID.empty() && pos == line.size())
+            {
+                std::vector<int> srh = usersById.find(AnyKey{userID});
+                if (!srh.empty())
+                {
+                    int offset = srh[0];
+                    ACCOUNT now;
+                    accountFile.read(now, offset);
+                    int current_Privilege = 0;
+                    if (!st.empty())
+                    {
+                        current_Privilege = st.top().privilege;
+                    }
+                    if (nword.empty())
+                    {
+                        nword = cword;
+                        if (current_Privilege == 7 && !nword.empty())
+                        {
+                            is_valid = 1;
+                            now.password = AnyKey(nword);
+                            accountFile.update(now, offset);
+                        }
+                    }
+                    else
+                    {
+                        if (AnyKey{cword} == now.password)
+                        {
+                            is_valid = 1;
+                            now.password = AnyKey{nword};
+                            accountFile.update(now, offset);
+                        }
+                    }
+                }
+            }
+        }
+        else if (command == "delete")
+        {
+            std::string userID = ReadWord(line, pos);
+            SkipSpaces(line, pos);
+            if (!userID.empty() && pos == line.size())
+            {
+                std::vector<int> srh = usersById.find(AnyKey(userID));
+                if (!srh.empty())
+                {
+                    if (st.empty())
+                    {
+                        accountFile.Delete(srh[0]);
+                        usersById.Delete(AnyKey(userID), srh[0]);
+                        is_valid = 1;
+                    }
+                    else
+                    {
+                        int accountOffset = st.top().accountOffset;
+                        if (srh[0] != accountOffset)
+                        {
+                            accountFile.Delete(srh[0]);
+                            usersById.Delete(AnyKey(userID), srh[0]);
+                            is_valid = 1;
+                        } // 不得将当前登录账户删除
+                    }
+                }
+            }
+        }
+        else if (command == "show") // 目前版本中 ISBN Bookname Author Keyword 中不带空格
+        {
+            std::string now = ReadWord(line, pos);
+            SkipSpaces(line, pos);
+            if (pos < line.size())
+                continue; // 还有多余参数
+            if (now == "")
+            {
+                std::vector<int> ans = booksByIsbn.GetAllValues();
+                for (auto v : ans)
+                {
+                    BOOK now;
+                    bookFile.read(now, v);
+                    now.print_imformation();
+                }
+            }
+            if (now.size() >= 7)
+            {
+                std::string str = now.substr(0, 6);
+                std::string ctx = now.substr(6);
+                if (ctx == "")
+                    continue;
+                is_valid = 1;
+                if (str == "-ISBN=")
+                {
+                    std::vector<int> now = booksByIsbn.find(AnyKey(ctx));
+                    if (now.empty())
+                        std::cout << '\n';
+                    else
+                    {
+                        BOOK cut;
+                        bookFile.read(cut, now[0]);
+                        cut.print_imformation();
+                    }
+                }
+            }
+            if (now.size() >= 8)
+            {
+                std::string str = now.substr(0, 7);
+                std::string ctx = now.substr(8);
+                ctx.pop_back();
+                if (ctx == "")
+                    continue;
+                is_valid = 1;
+                if (str == "-name=")
+                {
+                    std::vector<int> now = booksByAuthor.find(AnyKey(ctx));
+                    if (now.empty())
+                        std::cout << '\n';
+                    else
+                    {
+                        BOOK cut;
+                        bookFile.read(cut, now[0]);
+                        cut.print_imformation();
+                    }
+                }
+            }
+            if (now.size() >= 11)
+            {
+                std::string str = now.substr(0, 9);
+                std::string ctx = now.substr(10);
+                ctx.pop_back();
+                if (ctx == "")
+                    continue;
+                is_valid = 1;
+                if (str == "-author=")
+                {
+                    std::vector<int> now = booksByAuthor.find(AnyKey(ctx));
+                    if (now.empty())
+                        std::cout << '\n';
+                    else
+                    {
+                        BOOK cut;
+                        bookFile.read(cut, now[0]);
+                        cut.print_imformation();
+                    }
+                }
+            }
+            if (now.size() >= 12)
+            {
+                std::string str = now.substr(0, 10);
+                std::string ctx = now.substr(11);
+                ctx.pop_back();
+                if (ctx == "" || ctx.find('|') != std::string::npos)
+                    continue;
+                is_valid = 1;
+                if (str == "-keyword=")
+                {
+                    std::vector<int> now = booksByIsbn.GetAllValues();
+                    for (auto v : now)
+                    {
+                        BOOK cut;
+                        bookFile.read(cut, v);
+                        if (cut.HasKeyword(ctx))
+                        {
+                            cut.print_imformation();
+                        }
+                    }
+                }
+            }
+        }
+        else if (command == "select")
+        {
+            std::string now = ReadWord(line, pos);
+            if (now != "" && pos == line.size())
+            {
+                is_valid = 1;
+                std::vector<int> ans = booksByIsbn.find(AnyKey(now));
+                if (ans.empty())
+                {
+                    int cut = bookFile.write((BOOK){AnyKey{now}, AnyKey{""}, AnyKey{""}, AnyKey{""}, 0, 0});
+                    booksByIsbn.Insert(AnyKey{now}, cut);
+                    st.top().current_book = cut;
+                }
+                else
+                    st.top().current_book = ans[0];
+            }
+        }
+        else if (command == "modify") // 目前版本中 ISBN Bookname Author Keyword 中不带空格
+        {
+            int offset = st.top().current_book;
+            BOOK oldBook;
+            bookFile.read(oldBook, offset);
+            BOOK newBook = oldBook;
+            SkipSpaces(line, pos);
+            while (pos < line.size())
+            {
+                std::string option = ReadWord(line, pos);
+                int equalPos = option.find('=');
+                std::string field = option.substr(0, equalPos);
+                std::string value = option.substr(equalPos + 1);
+                if (field == "-name" || field == "-author" || field == "-keyword")
+                {
+                    value = value.substr(1, value.size() - 2);
+                }
+                if (field == "-ISBN")
+                    newBook.ISBN = AnyKey{value};
+                else if (field == "-name")
+                    newBook.name = AnyKey{value};
+                else if (field == "-author")
+                    newBook.writer = AnyKey{value};
+                else if (field == "-keyword")
+                    newBook.Keyword = AnyKey{value};
+                else if (field == "-price")
+                    newBook.sell_price = std::stod(value);
+                SkipSpaces(line, pos);
+            }
+            if (!(oldBook.ISBN == newBook.ISBN))
+            {
+                booksByIsbn.Delete(oldBook.ISBN, offset);
+                booksByIsbn.Insert(newBook.ISBN, offset);
+            }
+            if (!(oldBook.name == newBook.name))
+            {
+                if (oldBook.name.c_str() != "")
+                    booksByName.Delete(oldBook.name, offset);
+                booksByName.Insert(newBook.name, offset);
+            }
+            if (!(oldBook.writer == newBook.writer))
+            {
+                if (oldBook.writer.c_str() != "")
+                    booksByAuthor.Delete(oldBook.writer, offset);
+                booksByAuthor.Insert(newBook.writer, offset);
+            }
+            bookFile.update(newBook, offset);
+            is_valid = true;
+        }
+        else if (command == "import")
+        {
+            std::string Quantity = ReadWord(line, pos);
+            std::string Totalcost = ReadWord(line, pos);
+            if (pos == line.size() && !Quantity.empty() && !Totalcost.empty())
+            {
+                int quantity = std::stoi(Quantity);
+                double totalcost = std::stod(Totalcost);
+                if (!st.empty() && st.top().current_book != -1)
+                {
+                    BOOK now;
+                    is_valid = 1;
+                    bookFile.read(now, st.top().current_book);
+                    now.remain += quantity;
+                    bookFile.update(now, st.top().current_book);
+                    Trade x = {totalcost, 0.0};
+                    tradeFile.write(x);
+                    trade_st.push_back((Trade){totalcost, 0.0});
+                }
+            }
+        }
+        else if (command == "buy")
+        {
+            std::string Quantity = ReadWord(line, pos);
+            std::string Totalcost = ReadWord(line, pos);
+            if (pos == line.size() && !Quantity.empty() && !Totalcost.empty())
+            {
+                int quantity = std::stoi(Quantity);
+                double totalcost = std::stod(Totalcost);
+                if (!st.empty() && st.top().current_book != -1)
+                {
+                    BOOK now;
+                    bookFile.read(now, st.top().current_book);
+                    if (now.remain >= quantity)
+                    {
+                        now.remain -= quantity;
+                        bookFile.update(now, st.top().current_book);
+                        Trade x = {0.0, totalcost};
+                        tradeFile.write(x);
+                        trade_st.push_back((Trade){0.0, totalcost});
+                        is_valid = 1;
+                    }
+                }
+            }
+        }
+        else if (command == "show")
+        {
+            std::string finance = ReadWord(line, pos);
+            if (finance == "finance")
+            {
+                std::string c = ReadWord(line, pos);
+                int count;
+                if (c == "")
+                    count == trade_st.size();
+                else
+                    count = std::stoi(c);
+                SkipSpaces(line, pos);
+                if (count <= st.size() && pos == line.size())
+                {
+                    double in = 0, out = 0;
+                    for (int i = st.size() - count; i < st.size(); i++)
+                    {
+                        in += trade_st[i].income;
+                        out += trade_st[i].expense;
+                    }
+                    if (count == 0)
+                        printf("\n");
+                    else
+                        printf(" + %.2lf - %.2lf\n", in, out);
+                    is_valid = 1;
+                }
+            }
+        }
+        if (!is_valid)
+        {
+            std::cout << "Invalid\n";
+        }
+    }
+
+    return 0;
+}
