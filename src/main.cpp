@@ -176,7 +176,7 @@ int main()
             std::string username = ReadWord(line, pos);
             SkipSpaces(line, pos);
             std::vector<int> now = usersById.find(AnyKey{userID});
-            if (now.empty() && !password.empty() && !username.empty() && !userID.empty() && !Pri.empty() && pos == line.size())
+            if (now.empty() && !password.empty() && !username.empty() && !userID.empty() && pos == line.size() && !st.empty() && st.top().privilege >= 3 && (Pri == "1" || Pri == "3") && st.top().privilege > Pri[0] - '0')
             {
                 int idx = accountFile.write((ACCOUNT){AnyKey{userID}, AnyKey{password}, AnyKey{username}, Pri[0] - '0'});
                 usersById.Insert(AnyKey{userID}, idx);
@@ -255,99 +255,135 @@ int main()
         else if (command == "show") // 目前版本中 ISBN Bookname Author Keyword 中不带空格
         {
             std::string now = ReadWord(line, pos);
-            SkipSpaces(line, pos);
-            if (pos < line.size())
-                continue; // 还有多余参数
-            if (now == "")
+            if (now == "finance")
             {
-                std::vector<int> ans = booksByIsbn.GetAllValues();
-                for (auto v : ans)
+                std::string c = ReadWord(line, pos);
+                int count;
+                if (c == "")
+                    count == trade_st.size();
+                else
+                    count = std::stoi(c);
+                SkipSpaces(line, pos);
+                if (count <= st.size() && pos == line.size())
                 {
-                    BOOK now;
-                    bookFile.read(now, v);
-                    now.print_imformation();
+                    double in = 0, out = 0;
+                    for (int i = st.size() - count; i < st.size(); i++)
+                    {
+                        in += trade_st[i].income;
+                        out += trade_st[i].expense;
+                    }
+                    if (count == 0)
+                        printf("\n");
+                    else
+                        printf(" + %.2lf - %.2lf\n", in, out);
+                    is_valid = 1;
                 }
             }
-            if (now.size() >= 7)
+            else
             {
-                std::string str = now.substr(0, 6);
-                std::string ctx = now.substr(6);
-                if (ctx == "")
-                    continue;
-                is_valid = 1;
-                if (str == "-ISBN=")
+                SkipSpaces(line, pos);
+                if (pos < line.size())
+                    continue; // 还有多余参数
+                if (now == "")
                 {
-                    std::vector<int> now = booksByIsbn.find(AnyKey(ctx));
-                    if (now.empty())
+                    is_valid = 1;
+                    std::vector<int> ans = booksByIsbn.GetAllValues();
+                    if (ans.empty())
                         std::cout << '\n';
-                    else
+                    for (auto v : ans)
                     {
-                        BOOK cut;
-                        bookFile.read(cut, now[0]);
-                        cut.print_imformation();
+                        BOOK now;
+                        bookFile.read(now, v);
+                        now.print_imformation();
                     }
                 }
-            }
-            if (now.size() >= 8)
-            {
-                std::string str = now.substr(0, 7);
-                std::string ctx = now.substr(8);
-                ctx.pop_back();
-                if (ctx == "")
-                    continue;
-                is_valid = 1;
-                if (str == "-name=")
+                if (now.size() >= 7)
                 {
-                    std::vector<int> now = booksByAuthor.find(AnyKey(ctx));
-                    if (now.empty())
-                        std::cout << '\n';
-                    else
+                    std::string str = now.substr(0, 6);
+                    std::string ctx = now.substr(6);
+                    if (ctx == "")
+                        continue;
+                    is_valid = 1;
+                    if (str == "-ISBN=")
                     {
-                        BOOK cut;
-                        bookFile.read(cut, now[0]);
-                        cut.print_imformation();
-                    }
-                }
-            }
-            if (now.size() >= 11)
-            {
-                std::string str = now.substr(0, 9);
-                std::string ctx = now.substr(10);
-                ctx.pop_back();
-                if (ctx == "")
-                    continue;
-                is_valid = 1;
-                if (str == "-author=")
-                {
-                    std::vector<int> now = booksByAuthor.find(AnyKey(ctx));
-                    if (now.empty())
-                        std::cout << '\n';
-                    else
-                    {
-                        BOOK cut;
-                        bookFile.read(cut, now[0]);
-                        cut.print_imformation();
-                    }
-                }
-            }
-            if (now.size() >= 12)
-            {
-                std::string str = now.substr(0, 10);
-                std::string ctx = now.substr(11);
-                ctx.pop_back();
-                if (ctx == "" || ctx.find('|') != std::string::npos)
-                    continue;
-                is_valid = 1;
-                if (str == "-keyword=")
-                {
-                    std::vector<int> now = booksByIsbn.GetAllValues();
-                    for (auto v : now)
-                    {
-                        BOOK cut;
-                        bookFile.read(cut, v);
-                        if (cut.HasKeyword(ctx))
+                        std::vector<int> now = booksByIsbn.find(AnyKey(ctx));
+                        if (now.empty())
+                            std::cout << '\n';
+                        else
                         {
+                            BOOK cut;
+                            bookFile.read(cut, now[0]);
                             cut.print_imformation();
+                        }
+                    }
+                }
+                if (now.size() >= 8)
+                {
+                    std::string str = now.substr(0, 6);
+                    std::string ctx = now.substr(7);
+                    ctx.pop_back();
+                    if (ctx == "")
+                        continue;
+                    is_valid = 1;
+                    if (str == "-name=")
+                    {
+                        std::vector<int> now = booksByName.find(AnyKey(ctx));
+                        if (now.empty())
+                            std::cout << '\n';
+                        else
+                        {
+                            BOOK cut;
+                            for (auto v : now)
+                            {
+                                bookFile.read(cut, v);
+                                cut.print_imformation();
+                            }
+                        }
+                    }
+                }
+                if (now.size() >= 11)
+                {
+                    std::string str = now.substr(0, 8);
+                    std::string ctx = now.substr(9);
+                    ctx.pop_back();
+                    if (ctx == "")
+                        continue;
+                    is_valid = 1;
+                    if (str == "-author=")
+                    {
+                        std::vector<int> now = booksByAuthor.find(AnyKey(ctx));
+                        if (now.empty())
+                            std::cout << '\n';
+                        else
+                        {
+                            BOOK cut;
+                            for (auto v : now)
+                            {
+                                bookFile.read(cut, v);
+                                cut.print_imformation();
+                            }
+                        }
+                    }
+                }
+                if (now.size() >= 12)
+                {
+                    std::string str = now.substr(0, 9);
+                    std::string ctx = now.substr(10);
+                    ctx.pop_back();
+                    if (ctx == "" || ctx.find('|') != std::string::npos)
+                        continue;
+                    is_valid = 1;
+                    if (str == "-keyword=")
+                    {
+                        std::vector<int> now = booksByIsbn.GetAllValues();
+                        for (auto v : now)
+                        {
+                            BOOK cut;
+                            bookFile.read(cut, v);
+                            if (cut.HasKeyword(ctx))
+                            {
+                                cut.print_imformation();
+                            }
                         }
                     }
                 }
@@ -469,27 +505,6 @@ int main()
             std::string finance = ReadWord(line, pos);
             if (finance == "finance")
             {
-                std::string c = ReadWord(line, pos);
-                int count;
-                if (c == "")
-                    count == trade_st.size();
-                else
-                    count = std::stoi(c);
-                SkipSpaces(line, pos);
-                if (count <= st.size() && pos == line.size())
-                {
-                    double in = 0, out = 0;
-                    for (int i = st.size() - count; i < st.size(); i++)
-                    {
-                        in += trade_st[i].income;
-                        out += trade_st[i].expense;
-                    }
-                    if (count == 0)
-                        printf("\n");
-                    else
-                        printf(" + %.2lf - %.2lf\n", in, out);
-                    is_valid = 1;
-                }
             }
         }
         if (!is_valid)
@@ -497,6 +512,5 @@ int main()
             std::cout << "Invalid\n";
         }
     }
-
     return 0;
 }
