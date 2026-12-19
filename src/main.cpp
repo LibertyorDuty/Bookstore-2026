@@ -495,16 +495,18 @@ int main()
         }
         else if (command == "buy")
         {
+            std::string isbn = ReadWord(line, pos);
             std::string Quantity = ReadWord(line, pos);
-            std::string Totalcost = ReadWord(line, pos);
-            if (pos == line.size() && !Quantity.empty() && !Totalcost.empty())
+            SkipSpaces(line, pos);
+            if (pos == line.size() && !Quantity.empty() && !isbn.empty() && pos == line.size() && !st.empty() && st.top().privilege >= 1)
             {
                 int quantity = std::stoi(Quantity);
-                double totalcost = std::stod(Totalcost);
-                if (!st.empty() && st.top().current_book != -1)
+                std::vector<int> ans = booksByIsbn.find(AnyKey{isbn});
+                if (!ans.empty())
                 {
                     BOOK now;
-                    bookFile.read(now, st.top().current_book);
+                    bookFile.read(now, ans[0]);
+                    double totalcost = now.sell_price * quantity;
                     if (now.remain >= quantity)
                     {
                         now.remain -= quantity;
@@ -517,10 +519,11 @@ int main()
                 }
             }
         }
-        if (!is_valid)
-        {
-            std::cout << "Invalid\n";
-        }
     }
-    return 0;
+    if (!is_valid)
+    {
+        std::cout << "Invalid\n";
+    }
+}
+return 0;
 }
