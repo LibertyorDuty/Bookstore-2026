@@ -267,14 +267,14 @@ int main()
                 std::string c = ReadWord(line, pos);
                 int count;
                 if (c == "")
-                    count == trade_st.size();
+                    count = trade_st.size();
                 else
                     count = std::stoi(c);
                 SkipSpaces(line, pos);
-                if (count <= st.size() && pos == line.size())
+                if (count >= 0 && count <= trade_st.size() && pos == line.size())
                 {
                     double in = 0, out = 0;
-                    for (int i = st.size() - count; i < st.size(); i++)
+                    for (int i = trade_st.size() - count; i < trade_st.size(); i++)
                     {
                         in += trade_st[i].income;
                         out += trade_st[i].expense;
@@ -282,7 +282,7 @@ int main()
                     if (count == 0)
                         printf("\n");
                     else
-                        printf(" + %.2lf - %.2lf\n", in, out);
+                        printf("+ %.2lf - %.2lf\n", in, out);
                     is_valid = 1;
                 }
             }
@@ -510,20 +510,20 @@ int main()
                     if (now.remain >= quantity)
                     {
                         now.remain -= quantity;
-                        bookFile.update(now, st.top().current_book);
+                        bookFile.update(now, ans[0]);
                         Trade x = {0.0, totalcost};
                         tradeFile.write(x);
                         trade_st.push_back((Trade){0.0, totalcost});
                         is_valid = 1;
+                        printf("%.2lf\n", totalcost);
                     }
                 }
             }
         }
+        if (!is_valid)
+        {
+            std::cout << "Invalid\n";
+        }
     }
-    if (!is_valid)
-    {
-        std::cout << "Invalid\n";
-    }
-}
-return 0;
+    return 0;
 }
