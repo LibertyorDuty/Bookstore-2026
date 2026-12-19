@@ -6,6 +6,7 @@
 #include <string>
 #include <stack>
 #include <iomanip>
+#include <algorithm>
 #include "Block_list.hpp"
 
 void SkipSpaces(const std::string &line, std::size_t &pos)
@@ -67,6 +68,12 @@ struct BOOK
         return keywords.find("|" + keyword + "|") != std::string::npos;
     }
 };
+
+bool cmp(const BOOK &a, const BOOK &b)
+{
+    return a.ISBN < b.ISBN;
+}
+
 int main()
 {
     MemoryRiver<Trade> tradeFile("trade.dat");
@@ -329,11 +336,17 @@ int main()
                         std::cout << '\n';
                     else
                     {
+                        std::vector<BOOK> ans;
                         BOOK cut;
                         for (auto v : now)
                         {
                             bookFile.read(cut, v);
-                            cut.print_imformation();
+                            ans.push_back(cut);
+                        }
+                        sort(ans.begin(), ans.end(), cmp);
+                        for (auto v : ans)
+                        {
+                            v.print_imformation();
                         }
                     }
                 }
@@ -352,11 +365,17 @@ int main()
                         std::cout << '\n';
                     else
                     {
+                        std::vector<BOOK> ans;
                         BOOK cut;
                         for (auto v : now)
                         {
                             bookFile.read(cut, v);
-                            cut.print_imformation();
+                            ans.push_back(cut);
+                        }
+                        sort(ans.begin(), ans.end(), cmp);
+                        for (auto v : ans)
+                        {
+                            v.print_imformation();
                         }
                     }
                 }
