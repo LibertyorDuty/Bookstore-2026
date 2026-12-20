@@ -262,8 +262,18 @@ int main()
         else if (command == "show") // 目前版本中 ISBN Bookname Author Keyword 中不带空格
         {
             std::string now = ReadWord(line, pos);
+            if (st.empty() || st.top().privilege < 1)
+            {
+                std::cout << "Invalid\n";
+                continue;
+            }
             if (now == "finance")
             {
+                if (st.top().privilege != 7)
+                {
+                    std::cout << "Invalid\n";
+                    continue;
+                }
                 std::string c = ReadWord(line, pos);
                 int count;
                 if (c == "")
@@ -425,6 +435,11 @@ int main()
         }
         else if (command == "modify") // 目前版本中 ISBN Bookname Author Keyword 中不带空格
         {
+            if (st.empty() || st.top().privilege < 3 || st.top().current_book == -1)
+            {
+                std::cout << "Invalid\n";
+                continue;
+            }
             int offset = st.top().current_book;
             BOOK oldBook;
             bookFile.read(oldBook, offset);
@@ -454,6 +469,11 @@ int main()
             }
             if (!(oldBook.ISBN == newBook.ISBN))
             {
+                if (!booksByIsbn.find(newBook.ISBN).empty())
+                {
+                    std::cout << "Invalid\n";
+                    continue;
+                }
                 booksByIsbn.Delete(oldBook.ISBN, offset);
                 booksByIsbn.Insert(newBook.ISBN, offset);
             }
@@ -507,7 +527,7 @@ int main()
                     BOOK now;
                     bookFile.read(now, ans[0]);
                     double totalcost = now.sell_price * quantity;
-                    if (now.remain >= quantity)
+                    if (quantity > 0 && now.remain >= quantity)
                     {
                         now.remain -= quantity;
                         bookFile.update(now, ans[0]);
