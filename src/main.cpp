@@ -74,6 +74,7 @@ bool cmp(const BOOK &a, const BOOK &b)
     return a.ISBN < b.ISBN;
 }
 int trade_cnt;
+bool IsPositiveInt(const std::string &s);
 int main()
 {
     MemoryRiver<Trade> tradeFile("trade.dat");
@@ -253,7 +254,7 @@ int main()
                 if (!srh.empty())
                 {
                     std::stack<Session> tmp = st;
-                    bool is_logged;
+                    bool is_logged = false;
                     while (!tmp.empty())
                     {
                         Session now = tmp.top();
@@ -460,6 +461,7 @@ int main()
             bookFile.read(oldBook, offset);
             BOOK newBook = oldBook;
             SkipSpaces(line, pos);
+            bool has_isbn = false, legal = true;
             while (pos < line.size())
             {
                 std::string option = ReadWord(line, pos);
@@ -471,16 +473,50 @@ int main()
                     value = value.substr(1, value.size() - 2);
                 }
                 if (field == "-ISBN")
+                {
                     newBook.ISBN = AnyKey{value};
+                    has_isbn = 1;
+                }
                 else if (field == "-name")
                     newBook.name = AnyKey{value};
                 else if (field == "-author")
                     newBook.writer = AnyKey{value};
                 else if (field == "-keyword")
+                {
+                    std::vector<std::string> words;
+                    std::string tmp;
+                    for (char c : value + "|")
+                    {
+                        if (c == '|')
+                        {
+                            if (tmp.empty() || std::find(words.begin(), words.end(), tmp) != words.end())
+                            {
+                                legal = false;
+                                break;
+                            }
+                            words.push_back(tmp);
+                            tmp.clear();
+                        }
+                        else
+                            tmp += c;
+                    }
+                    if (!legal)
+                        break;
                     newBook.Keyword = AnyKey{value};
+                }
                 else if (field == "-price")
                     newBook.sell_price = std::stod(value);
                 SkipSpaces(line, pos);
+            }
+            if (!legal)
+            {
+                std::cout << "Invalid\n";
+                continue;
+            }
+            if (has_isbn && oldBook.ISBN == newBook.ISBN)
+            {
+                std::cout << "Invalid\n";
+                continue;
             }
             if (!(oldBook.ISBN == newBook.ISBN))
             {
@@ -511,7 +547,7 @@ int main()
         {
             std::string Quantity = ReadWord(line, pos);
             std::string Totalcost = ReadWord(line, pos);
-            if (pos == line.size() && !Quantity.empty() && !Totalcost.empty())
+            if (pos == line.size() && IsPositiveInt(Quantity) && !Totalcost.empty())
             {
                 int quantity = std::stoi(Quantity);
                 double totalcost = std::stod(Totalcost);
@@ -534,7 +570,7 @@ int main()
             std::string isbn = ReadWord(line, pos);
             std::string Quantity = ReadWord(line, pos);
             SkipSpaces(line, pos);
-            if (pos == line.size() && !Quantity.empty() && !isbn.empty() && pos == line.size() && !st.empty() && st.top().privilege >= 1)
+            if (pos == line.size() && IsPositiveInt(Quantity) && !isbn.empty() && pos == line.size() && !st.empty() && st.top().privilege >= 1)
             {
                 int quantity = std::stoi(Quantity);
                 std::vector<int> ans = booksByIsbn.find(AnyKey{isbn});
@@ -563,4 +599,20 @@ int main()
         }
     }
     return 0;
+}
+bool IsPositiveInt(const std::string &s)
+{
+    if (s.empty())
+        return false;
+
+    long long x = 0;
+    for (char c : s)
+    {
+        if (c < '0' || c > '9')
+            return false;
+        x = x * 10 + c - '0';
+        if (x > 2147483647)
+            return false;
+    }
+    return x > 0;
 }
