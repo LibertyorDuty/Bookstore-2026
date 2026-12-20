@@ -73,7 +73,7 @@ bool cmp(const BOOK &a, const BOOK &b)
 {
     return a.ISBN < b.ISBN;
 }
-
+int trade_cnt;
 int main()
 {
     MemoryRiver<Trade> tradeFile("trade.dat");
@@ -101,6 +101,18 @@ int main()
     if (!std::ifstream("trade.dat"))
     {
         tradeFile.initialise();
+        tradeFile.write_info(0, 1);
+    }
+    else
+    {
+        tradeFile.get_info(trade_cnt, 1);
+        for (int i = 0; i < trade_cnt; ++i)
+        {
+            Trade now;
+            int offset = 2 * sizeof(int) + i * sizeof(Trade);
+            tradeFile.read(now, offset);
+            trade_st.push_back(now);
+        }
     }
     while (std::getline(std::cin, line))
     {
@@ -511,6 +523,7 @@ int main()
                     Trade x = {totalcost, 0.0};
                     tradeFile.write(x);
                     trade_st.push_back((Trade){totalcost, 0.0});
+                    tradeFile.write_info(++trade_cnt, 1);
                 }
             }
         }
@@ -535,6 +548,7 @@ int main()
                         Trade x = {0.0, totalcost};
                         tradeFile.write(x);
                         trade_st.push_back((Trade){0.0, totalcost});
+                        tradeFile.write_info(++trade_cnt, 1);
                         is_valid = 1;
                         printf("%.2lf\n", totalcost);
                     }
