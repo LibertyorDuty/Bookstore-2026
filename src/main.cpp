@@ -419,7 +419,8 @@ int main()
         else if (command == "select")
         {
             std::string now = ReadWord(line, pos);
-            if (now != "" && pos == line.size())
+            SkipSpaces(line, pos);
+            if (!st.empty() && st.top().privilege >= 3 && !now.empty() && pos == line.size())
             {
                 is_valid = 1;
                 std::vector<int> ans = booksByIsbn.find(AnyKey(now));
