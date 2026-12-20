@@ -247,26 +247,28 @@ int main()
         {
             std::string userID = ReadWord(line, pos);
             SkipSpaces(line, pos);
-            if (!userID.empty() && pos == line.size())
+            if (!userID.empty() && pos == line.size() && !st.empty() && st.top().privilege == 7)
             {
                 std::vector<int> srh = usersById.find(AnyKey(userID));
                 if (!srh.empty())
                 {
-                    if (st.empty())
+                    std::stack<Session> tmp = st;
+                    bool is_logged;
+                    while (!tmp.empty())
+                    {
+                        Session now = tmp.top();
+                        if (now.accountOffset == srh[0])
+                        {
+                            is_logged = 1;
+                            break;
+                        }
+                        tmp.pop();
+                    }
+                    if (!is_logged)
                     {
                         accountFile.Delete(srh[0]);
                         usersById.Delete(AnyKey(userID), srh[0]);
                         is_valid = 1;
-                    }
-                    else
-                    {
-                        int accountOffset = st.top().accountOffset;
-                        if (srh[0] != accountOffset)
-                        {
-                            accountFile.Delete(srh[0]);
-                            usersById.Delete(AnyKey(userID), srh[0]);
-                            is_valid = 1;
-                        } // 不得将当前登录账户删除
                     }
                 }
             }
