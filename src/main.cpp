@@ -408,7 +408,8 @@ int main()
                 {
                     std::string ctx = now.substr(7);
                     ctx.pop_back();
-                    if (ctx == "")
+                    if (ctx.empty() || ctx.size() > 60 ||
+                        ctx.find('"') != std::string::npos)
                     {
                         printf("Invalid\n");
                         continue;
@@ -437,7 +438,8 @@ int main()
                 {
                     std::string ctx = now.substr(9);
                     ctx.pop_back();
-                    if (ctx == "")
+                    if (ctx.empty() || ctx.size() > 60 ||
+                        ctx.find('"') != std::string::npos)
                     {
                         printf("Invalid\n");
                         continue;
@@ -466,7 +468,7 @@ int main()
                 {
                     std::string ctx = now.substr(10);
                     ctx.pop_back();
-                    if (ctx == "" || ctx.find('|') != std::string::npos)
+                    if (ctx.empty() || ctx.size() > 60 || ctx.find('"') != std::string::npos || ctx.find('|') != std::string::npos)
                     {
                         printf("Invalid\n");
                         continue;
