@@ -40,7 +40,6 @@ bool Is_valid_string(const std::string &s)
     }
     return true;
 }
-
 bool IsMoney(const std::string &s)
 {
     if (s.empty() || s.size() > 13)
@@ -65,6 +64,17 @@ bool IsMoney(const std::string &s)
                 return false;
         }
         else
+            return false;
+    }
+    return true;
+}
+bool IsISBN(const std::string &s)
+{
+    if (s.empty() || s.size() > 20)
+        return false;
+    for (char c : s)
+    {
+        if (c < 33 || c > 126)
             return false;
     }
     return true;
@@ -221,7 +231,7 @@ int main()
             std::string username = ReadWord(line, pos);
             SkipSpaces(line, pos);
             std::vector<int> now = usersById.find(AnyKey{userID});
-            if (now.empty() && Is_valid_string(password) && !username.empty() && Is_valid_string(userID) && pos == line.size())
+            if (now.empty() && Is_valid_string(password) && !username.empty() && username.size() <= 30 && Is_valid_string(userID) && pos == line.size())
             {
                 int idx = accountFile.write((ACCOUNT){AnyKey{userID}, AnyKey{password}, AnyKey{username}, 1});
                 usersById.Insert(AnyKey{userID}, idx);
@@ -352,7 +362,7 @@ int main()
                         in += trade_st[i].income;
                         out += trade_st[i].expense;
                     }
-                    if (count == 0)
+                    if (!c.empty() && count == 0)
                         printf("\n");
                     else
                         printf("+ %.2lf - %.2lf\n", in, out);
@@ -380,7 +390,7 @@ int main()
                         now.print_imformation();
                     }
                 }
-                else if (now.size() >= 7 && now.substr(0, 6) == "-ISBN=")
+                else if (now.size() >= 7 && now.substr(0, 6) == "-ISBN=" && IsISBN(now.substr(6)))
                 {
                     std::string ctx = now.substr(6);
                     is_valid = 1;
@@ -483,7 +493,7 @@ int main()
         {
             std::string now = ReadWord(line, pos);
             SkipSpaces(line, pos);
-            if (!st.empty() && st.top().privilege >= 3 && !now.empty() && pos == line.size())
+            if (!st.empty() && st.top().privilege >= 3 && IsISBN(now) && pos == line.size())
             {
                 is_valid = 1;
                 std::vector<int> ans = booksByIsbn.find(AnyKey(now));
@@ -545,6 +555,11 @@ int main()
                 }
                 if (field == "-ISBN")
                 {
+                    if (!IsISBN(value))
+                    {
+                        legal = false;
+                        break;
+                    }
                     newBook.ISBN = AnyKey{value};
                     has_isbn = 1;
                 }
@@ -576,7 +591,14 @@ int main()
                     newBook.Keyword = AnyKey{value};
                 }
                 else if (field == "-price")
+                {
+                    if (!IsMoney(value))
+                    {
+                        legal = false;
+                        break;
+                    }
                     newBook.sell_price = std::stod(value);
+                }
                 else
                 {
                     legal = false;
@@ -646,7 +668,7 @@ int main()
             std::string isbn = ReadWord(line, pos);
             std::string Quantity = ReadWord(line, pos);
             SkipSpaces(line, pos);
-            if (pos == line.size() && IsPositiveInt(Quantity) && !isbn.empty() && pos == line.size() && !st.empty() && st.top().privilege >= 1)
+            if (pos == line.size() && IsPositiveInt(Quantity) && IsISBN(isbn) && pos == line.size() && !st.empty() && st.top().privilege >= 1)
             {
                 int quantity = std::stoi(Quantity);
                 std::vector<int> ans = booksByIsbn.find(AnyKey{isbn});
