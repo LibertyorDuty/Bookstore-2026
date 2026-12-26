@@ -41,6 +41,34 @@ bool Is_valid_string(const std::string &s)
     return true;
 }
 
+bool IsMoney(const std::string &s)
+{
+    if (s.empty() || s.size() > 13)
+        return false;
+    if (s.front() == '.' || s.back() == '.')
+        return false;
+    bool dot = false;
+    int cnt = 0;
+    for (char c : s)
+    {
+        if (c == '.')
+        {
+            if (dot)
+                return false;
+            dot = true;
+        }
+        else if (c >= '0' && c <= '9')
+        {
+            if (dot)
+                ++cnt;
+            if (cnt > 2)
+                return false;
+        }
+        else
+            return false;
+    }
+    return true;
+}
 struct Trade
 {
     double expense;
@@ -86,7 +114,7 @@ bool cmp(const BOOK &a, const BOOK &b)
     return a.ISBN < b.ISBN;
 }
 int trade_cnt;
-bool IsPositiveInt(const std::string &s);
+bool IsPositiveInt(const std::string &s, bool allowzero = false);
 int main()
 {
     MemoryRiver<Trade> tradeFile("trade.dat");
@@ -306,10 +334,15 @@ int main()
                 }
                 std::string c = ReadWord(line, pos);
                 int count;
-                if (c == "")
+                if (c.empty())
                     count = trade_st.size();
-                else
+                else if (IsPositiveInt(c, true))
                     count = std::stoi(c);
+                else
+                {
+                    std::cout << "Invalid\n";
+                    continue;
+                }
                 SkipSpaces(line, pos);
                 if (count >= 0 && count <= trade_st.size() && pos == line.size())
                 {
@@ -590,11 +623,11 @@ int main()
         {
             std::string Quantity = ReadWord(line, pos);
             std::string Totalcost = ReadWord(line, pos);
-            if (pos == line.size() && IsPositiveInt(Quantity) && !Totalcost.empty())
+            if (pos == line.size() && IsPositiveInt(Quantity) && IsMoney(Totalcost))
             {
                 int quantity = std::stoi(Quantity);
                 double totalcost = std::stod(Totalcost);
-                if (!st.empty() && st.top().current_book != -1)
+                if (!st.empty() && st.top().current_book != -1 && st.top().privilege >= 3 && totalcost > 0)
                 {
                     BOOK now;
                     is_valid = 1;
@@ -643,9 +676,9 @@ int main()
     }
     return 0;
 }
-bool IsPositiveInt(const std::string &s)
+bool IsPositiveInt(const std::string &s, bool allowzero)
 {
-    if (s.empty())
+    if (s.empty() || s.size() > 10)
         return false;
 
     long long x = 0;
@@ -657,5 +690,5 @@ bool IsPositiveInt(const std::string &s)
         if (x > 2147483647)
             return false;
     }
-    return x > 0;
+    return allowzero || x > 0;
 }
