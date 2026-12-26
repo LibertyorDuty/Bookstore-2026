@@ -167,6 +167,20 @@ int main()
     }
     while (std::getline(std::cin, line))
     {
+        bool legal_line = true;
+        for (char c : line)
+        {
+            if (c < 32 || c > 126)
+            {
+                legal_line = false;
+                break;
+            }
+        }
+        if (!legal_line)
+        {
+            std::cout << "Invalid\n";
+            continue;
+        }
         bool is_valid = 0;
         std::size_t pos = 0;
         string command = ReadWord(line, pos);
