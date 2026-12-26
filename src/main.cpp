@@ -29,6 +29,18 @@ std::string ReadWord(const std::string &line, std::size_t &pos)
     return word;
 }
 
+bool Is_valid_string(const std::string &s)
+{
+    if (s.empty() || s.size() > 30)
+        return false;
+    for (char c : s)
+    {
+        if (!(c >= 'a' && c <= 'z') && !(c >= 'A' && c <= 'Z') && !(c >= '0' && c <= '9') && c != '_')
+            return false;
+    }
+    return true;
+}
+
 struct Trade
 {
     double expense;
@@ -181,7 +193,7 @@ int main()
             std::string username = ReadWord(line, pos);
             SkipSpaces(line, pos);
             std::vector<int> now = usersById.find(AnyKey{userID});
-            if (now.empty() && !password.empty() && !username.empty() && !userID.empty() && pos == line.size())
+            if (now.empty() && Is_valid_string(password) && !username.empty() && Is_valid_string(userID) && pos == line.size())
             {
                 int idx = accountFile.write((ACCOUNT){AnyKey{userID}, AnyKey{password}, AnyKey{username}, 1});
                 usersById.Insert(AnyKey{userID}, idx);
@@ -196,7 +208,7 @@ int main()
             std::string username = ReadWord(line, pos);
             SkipSpaces(line, pos);
             std::vector<int> now = usersById.find(AnyKey{userID});
-            if (now.empty() && !password.empty() && !username.empty() && !userID.empty() && pos == line.size() && !st.empty() && st.top().privilege >= 3 && (Pri == "1" || Pri == "3") && st.top().privilege > Pri[0] - '0')
+            if (now.empty() && Is_valid_string(password) && !username.empty() && Is_valid_string(userID) && username.size() <= 30 && pos == line.size() && !st.empty() && st.top().privilege >= 3 && (Pri == "1" || Pri == "3") && st.top().privilege > Pri[0] - '0')
             {
                 int idx = accountFile.write((ACCOUNT){AnyKey{userID}, AnyKey{password}, AnyKey{username}, Pri[0] - '0'});
                 usersById.Insert(AnyKey{userID}, idx);
@@ -209,7 +221,7 @@ int main()
             std::string cword = ReadWord(line, pos);
             std::string nword = ReadWord(line, pos);
             SkipSpaces(line, pos);
-            if (!userID.empty() && pos == line.size())
+            if (!st.empty() && st.top().privilege >= 1 && !userID.empty() && pos == line.size() && Is_valid_string(cword))
             {
                 std::vector<int> srh = usersById.find(AnyKey{userID});
                 if (!srh.empty())
@@ -225,7 +237,7 @@ int main()
                     if (nword.empty())
                     {
                         nword = cword;
-                        if (current_Privilege == 7 && !nword.empty())
+                        if (current_Privilege == 7)
                         {
                             is_valid = 1;
                             now.password = AnyKey(nword);
@@ -234,11 +246,14 @@ int main()
                     }
                     else
                     {
-                        if (AnyKey{cword} == now.password)
+                        if (Is_valid_string(nword))
                         {
-                            is_valid = 1;
-                            now.password = AnyKey{nword};
-                            accountFile.update(now, offset);
+                            if (AnyKey{cword} == now.password)
+                            {
+                                is_valid = 1;
+                                now.password = AnyKey{nword};
+                                accountFile.update(now, offset);
+                            }
                         }
                     }
                 }
@@ -482,7 +497,18 @@ int main()
                 std::string value = option.substr(equalPos + 1);
                 if (field == "-name" || field == "-author" || field == "-keyword")
                 {
+                    if (value.size() < 3 || value.front() != '"' || value.back() != '"')
+                    {
+                        legal = false;
+                        break;
+                    }
                     value = value.substr(1, value.size() - 2);
+                    if (value.find('"') != std::string::npos ||
+                        value.size() > 60)
+                    {
+                        legal = false;
+                        break;
+                    }
                 }
                 if (field == "-ISBN")
                 {
@@ -518,6 +544,11 @@ int main()
                 }
                 else if (field == "-price")
                     newBook.sell_price = std::stod(value);
+                else
+                {
+                    legal = false;
+                    break;
+                }
                 SkipSpaces(line, pos);
             }
             if (!legal)
