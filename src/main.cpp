@@ -461,12 +461,24 @@ int main()
             bookFile.read(oldBook, offset);
             BOOK newBook = oldBook;
             SkipSpaces(line, pos);
-            bool has_isbn = false, legal = true;
+            bool has_isbn = false, legal = (pos < line.size());
+            std::vector<std::string> fields;
             while (pos < line.size())
             {
                 std::string option = ReadWord(line, pos);
-                int equalPos = option.find('=');
+                size_t equalPos = option.find('=');
+                if (equalPos == std::string::npos || equalPos == option.size() - 1)
+                {
+                    legal = false;
+                    break;
+                }
                 std::string field = option.substr(0, equalPos);
+                if (std::find(fields.begin(), fields.end(), field) != fields.end())
+                {
+                    legal = false;
+                    break;
+                }
+                fields.push_back(field);
                 std::string value = option.substr(equalPos + 1);
                 if (field == "-name" || field == "-author" || field == "-keyword")
                 {
