@@ -647,6 +647,7 @@ int main()
         {
             std::string Quantity = ReadWord(line, pos);
             std::string Totalcost = ReadWord(line, pos);
+            SkipSpaces(line, pos);
             if (pos == line.size() && IsPositiveInt(Quantity) && IsMoney(Totalcost))
             {
                 int quantity = std::stoi(Quantity);
