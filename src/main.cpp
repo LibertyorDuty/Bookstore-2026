@@ -103,7 +103,7 @@ struct BOOK
     AnyKey ISBN, name, writer;
     AnyKey Keyword;
     double sell_price;
-    int remain;
+    long long remain;
     void print_imformation() const
     {
         std::cout << ISBN.c_str() << '\t'
