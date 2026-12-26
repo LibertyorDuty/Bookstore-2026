@@ -174,6 +174,7 @@ int main()
             continue; // 空串
         if (command == "quit" || command == "exit")
         {
+            SkipSpaces(line, pos);
             if (pos == line.size())
             {
                 break;
